@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Địa chỉ DIP</title><meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Địa chỉ DIP">
+<style>:root{--nen:#eef0f1;--the:#fff;--chu:#1d2328;--mo:#59636b;--vien:#cdd3d7;--chinh:#a81018;--loi:#a81018;--tot:#1c6b3a}
+@media(prefers-color-scheme:dark){:root{--nen:#14191d;--the:#1e252a;--chu:#eef1f3;--mo:#a5b0b8;--vien:#3a444b;--chinh:#c9252e;--loi:#ff8a85;--tot:#6fd199}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--nen);color:var(--chu);font:16px/1.5 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto}
+.dau{display:flex;gap:14px;align-items:center;margin-bottom:16px}.dau img{width:56px;height:56px;border-radius:12px}
+h1{font-size:22px;line-height:1.25;margin:0}h2{font-size:17px;margin:0 0 6px}p{margin:0 0 10px}.mo{color:var(--mo);font-size:14px}
+.the{background:var(--the);border:1px solid var(--vien);border-radius:10px;padding:16px;margin-bottom:12px}
+label{display:block;font-size:14px;margin:0 0 4px}
+input[type=text],input[type=password],textarea{width:100%;font:inherit;color:inherit;background:var(--nen);border:1px solid var(--vien);border-radius:8px;padding:11px 12px;margin-bottom:10px}
+textarea{min-height:96px;resize:vertical;font-size:14px;overflow-wrap:anywhere}
+button{font:inherit;font-weight:600;min-height:46px;padding:10px 16px;border-radius:8px;border:1px solid var(--vien);background:transparent;color:inherit;cursor:pointer}
+button.chinh{background:var(--chinh);border-color:var(--chinh);color:#fff;width:100%}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #2f7fd1;outline-offset:2px}
+.ma{font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.04em}
+.bao{margin:10px 0 0;font-weight:600}.bao.loi{color:var(--loi)}.bao.tot{color:var(--tot)}
+.o{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;font-size:16px}.o input{width:20px;height:20px;accent-color:var(--chinh)}
+.hang{border-top:1px solid var(--vien);padding:12px 0}.hang:first-child{border-top:0}.hang button{min-height:40px;padding:6px 12px;font-size:14px;margin-top:6px}
+.nut{display:flex;gap:8px;flex-wrap:wrap}
+</style></head><body>
+<main id="khoa" hidden>
+<div class="dau"><img src="icon-192.png" alt=""><div><h1>Địa chỉ DIP</h1><div class="mo">Công ty TNHH Công Nghệ UTC</div></div></div>
+<div class="the"><h2 id="tde">Phần mềm đang khóa</h2><p id="ly">Máy này chưa được duyệt. Phần mềm chỉ mở được khi anh Dân chấp nhận.</p><p class="mo" style="margin:0">Mã máy: <span class="ma" id="mm"></span></p></div>
+<div class="the" id="nhac" hidden><p id="nhacchu" style="margin:0"></p><button id="tiep" style="margin-top:12px" hidden>Dùng luôn trên Safari, không thêm vào màn hình</button></div>
+<div id="viec">
+<div class="the"><h2>1. Xin duyệt</h2><label for="ten">Tên của anh em, đơn vị</label><input type="text" id="ten" autocomplete="name" maxlength="60"><button class="chinh" id="xin">Gửi yêu cầu cho anh Dân</button><p class="bao" id="bx" role="status" hidden></p></div>
+<div class="the"><h2>2. Nhập mã duyệt</h2><label for="ma">Dán tin nhắn anh Dân gửi lại</label><textarea id="ma" autocomplete="off" spellcheck="false"></textarea><button class="chinh" id="mk">Mở khóa</button><p class="bao" id="bm" role="status" hidden></p></div>
+</div></main>
+<noscript><p>Phần mềm cần trình duyệt Chrome hoặc Safari.</p></noscript>
+<script>(function(){'use strict';
+const APP=3,BIN='noi-dung.bin';
+if(!window.isSecureContext||!window.indexedDB||!crypto.subtle){document.body.textContent='Trình duyệt này không mở được phần mềm. Dùng Chrome hoặc Safari.';return;}
+// Phần dùng chung: mã máy, xin duyệt, nhận mã duyệt. Khóa riêng của máy không xuất ra ngoài được.
+const te=new TextEncoder(),td=new TextDecoder(),S=crypto.subtle;
+const noi=(...a)=>{const r=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;a.forEach(x=>{r.set(x,i);i+=x.length;});return r;};
+const ma64=u=>{let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const giai64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const bam=async u=>new Uint8Array(await S.digest('SHA-256',u));
+const TEN={1:'Tra cứu PCCC',2:'Tủ báo cháy',3:'Địa chỉ DIP',4:'Cắt Ống',5:'Tính Khí'};
+const QL=99;
+const mo=()=>new Promise((ok,bad)=>{const r=indexedDB.open('utc-khoa',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error);});
+const kho=async(che,viec)=>{const d=await mo();return new Promise((ok,bad)=>{const t=d.transaction('k',che),r=viec(t.objectStore('k'));t.oncomplete=()=>{d.close();ok(r&&r.result);};t.onerror=t.onabort=()=>{d.close();bad(t.error);};});};
+const lay=k=>kho('readonly',s=>s.get(k)),ghi=(k,v)=>kho('readwrite',s=>s.put(v,k));
+async function may(){
+  let m=await lay('may');if(m)return m;
+  const k=await S.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
+  m={rieng:k.privateKey,chung:new Uint8Array(await S.exportKey('raw',k.publicKey))};
+  // hai cửa sổ mở cùng lúc: giữ mã của cửa sổ ghi trước
+  await kho('readwrite',s=>{const r=s.get('may');r.onsuccess=()=>{if(!r.result)s.put(m,'may');};});
+  return lay('may');
+}
+const maMay=async chung=>{const h=[...(await bam(chung)).slice(0,4)].map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();return h.slice(0,4)+'-'+h.slice(4);};
+const khoaChung=async(rieng,chung,may)=>{
+  const p=await S.importKey('raw',chung,{name:'ECDH',namedCurve:'P-256'},false,[]);
+  const b=await S.deriveBits({name:'ECDH',public:p},rieng,256),h=await S.importKey('raw',b,'HKDF',false,['deriveKey']);
+  return S.deriveKey({name:'HKDF',hash:'SHA-256',salt:may,info:te.encode('utc-duyet-1')},h,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+};
+const maXin=async(chung,id)=>'UTCX.'+ma64(noi(chung,(await bam(chung)).slice(0,4),Uint8Array.of(id)))+'.';
+async function docXin(t){
+  const m=t.replace(/\s+/g,'').match(/UTCX\.([\w-]+)\./);if(!m)throw Error('Chưa thấy mã xin duyệt trong đoạn dán.');
+  let u;try{u=giai64(m[1]);}catch(e){u=[];}
+  if(u.length!==70)throw Error('Mã xin duyệt bị thiếu chữ. Nhờ người xin gửi lại.');
+  const chung=u.slice(0,65),h=(await bam(chung)).slice(0,4);
+  if(h.some((b,i)=>b!==u[65+i]))throw Error('Mã xin duyệt bị sai chữ. Nhờ người xin gửi lại.');
+  return{chung,id:u[69],ten:((t.match(/Tên:[ \t]*(.*)/)||[])[1]||'').trim().slice(0,60)};
+}
+async function taoDuyet(chung,ds){ // ds: [[id, khóa 32 byte], ...]
+  const k=await S.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']),p=new Uint8Array(await S.exportKey('raw',k.publicKey)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const c=new Uint8Array(await S.encrypt({name:'AES-GCM',iv},await khoaChung(k.privateKey,chung,chung),noi(...ds.map(([i,b])=>noi(Uint8Array.of(i),b)))));
+  return'UTCD.'+ma64(noi(p,iv,c))+'.';
+}
+async function nhanDuyet(t,m){
+  const r=t.replace(/\s+/g,'').match(/UTCD\.([\w-]+)\./);
+  if(!r)throw Error(/UTCX\./.test(t)?'Đây là mã xin duyệt của máy này. Cần dán mã duyệt do anh Dân gửi lại.':'Chưa thấy mã duyệt. Chép cả tin nhắn anh Dân gửi rồi dán vào.');
+  let b;
+  try{const u=giai64(r[1]);b=new Uint8Array(await S.decrypt({name:'AES-GCM',iv:u.slice(65,77)},await khoaChung(m.rieng,u.slice(0,65),m.chung),u.slice(77)));}
+  catch(e){throw Error('Mã này cấp cho máy khác, hoặc chép chưa đủ chữ.');}
+  const ds=[];for(let i=0;i+33<=b.length;i+=33)ds.push([b[i],b.slice(i+1,i+33)]);
+  for(const[i,x]of ds)if(i!==QL)await ghi('app'+i,await S.importKey('raw',x,'AES-GCM',false,['decrypt']));
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  return ds;
+}
+const giaiMa=async(khoa,duong,u)=>S.decrypt({name:'AES-GCM',iv:u.slice(4,16),additionalData:te.encode(duong)},khoa,u.slice(16));
+async function chep(t){
+  try{await navigator.clipboard.writeText(t);return true;}catch(e){}
+  const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}a.remove();return ok;
+}
+const chiaSe=async t=>{if(navigator.share&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){try{await navigator.share({text:t});return'gui';}catch(e){if(e.name==='AbortError')return'thoi';}}return await chep(t)?'chep':'loi';};
+const UA=navigator.userAgent,IOS=/iphone|ipad|ipod/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),TRONG_APP=/Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\/|Messenger/i.test(UA),DA_CAI=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const $=i=>document.getElementById(i);
+
+const bao=(i,t,k)=>{const e=$(i);e.textContent=t;e.className='bao '+(k||'');e.hidden=false;};
+const doc=async(khoa,d)=>{const r=await fetch(d);if(!r.ok)throw Error('mang');return giaiMa(khoa,d,new Uint8Array(await r.arrayBuffer()));};
+async function moPhanMem(khoa){
+  const h=td.decode(await doc(khoa,BIN));
+  let cu='';Object.defineProperty(window,'__utcAnh',{configurable:true,value:async d=>{const u=URL.createObjectURL(new Blob([await doc(khoa,d)],{type:'image/webp'}));if(cu)URL.revokeObjectURL(cu);return cu=u;}});
+  document.open();document.write(h);document.close();
+}
+async function manKhoa(m,ly){
+  // máy đã cài bản cũ: lấy ngay bản khóa để xóa bản lưu chưa khóa
+  if('serviceWorker'in navigator)navigator.serviceWorker.getRegistration('./').then(r=>r&&r.update()).catch(()=>{});
+  if(ly)$('ly').textContent=ly;
+  $('mm').textContent=await maMay(m.chung);$('khoa').hidden=false;
+  try{$('ten').value=localStorage.getItem('utc-khoa-ten')||'';}catch(e){}
+  if(TRONG_APP){$('viec').hidden=true;$('nhac').hidden=false;$('nhacchu').textContent='Đang mở trong Zalo hoặc Facebook. Bấm nút ba chấm ở góc trên, chọn "Mở bằng '+(IOS?'Safari':'trình duyệt')+'", rồi mới xin duyệt.';}
+  else if(IOS&&!DA_CAI){$('viec').hidden=true;$('nhac').hidden=false;$('tiep').hidden=false;$('nhacchu').textContent='Trên iPhone: bấm nút Chia sẻ, chọn "Thêm vào MH chính". Sau đó mở phần mềm từ biểu tượng trên màn hình rồi mới xin duyệt.';$('tiep').onclick=()=>{$('nhac').hidden=true;$('viec').hidden=false;};}
+  $('xin').onclick=async()=>{
+    const ten=$('ten').value.trim();if(!ten){bao('bx','Anh em ghi tên trước để anh Dân biết ai xin.','loi');$('ten').focus();return;}
+    try{localStorage.setItem('utc-khoa-ten',ten);}catch(e){}
+    const t='Xin duyệt phần mềm: '+TEN[APP]+'\nTên: '+ten+'\nMã máy: '+$('mm').textContent+'\n'+await maXin(m.chung,APP),k=await chiaSe(t);
+    if(k==='gui')bao('bx','Đã mở phần gửi. Chờ anh Dân gửi mã duyệt về.','tot');else if(k==='chep')bao('bx','Đã chép yêu cầu. Mở Zalo, dán và gửi cho anh Dân.','tot');else if(k==='loi'){$('ma').value=t;bao('bx','Máy không cho chép tự động. Chép đoạn chữ ở ô bên dưới rồi gửi cho anh Dân.','loi');}
+  };
+  $('mk').onclick=async()=>{
+    const n=$('mk');n.disabled=true;
+    try{const ds=await nhanDuyet($('ma').value,m);if(!ds.some(x=>x[0]===APP))throw Error('Mã này duyệt cho phần mềm khác: '+ds.map(x=>TEN[x[0]]).filter(Boolean).join(', ')+'.');bao('bm','Đã duyệt. Đang mở.','tot');location.reload();}
+    catch(e){bao('bm',e.message,'loi');n.disabled=false;}
+  };
+}
+(async()=>{
+  const m=await may(),k=await lay('app'+APP);if(!k)return manKhoa(m);
+  try{await moPhanMem(k);}
+  catch(e){if(e.name==='OperationError')return manKhoa(m,'Quyền dùng trên máy này đã hết hiệu lực. Xin anh Dân duyệt lại.');document.body.innerHTML='<p style="padding:24px">Chưa tải được phần mềm. Kiểm tra mạng rồi mở lại.</p>';}
+})().catch(()=>{document.body.innerHTML='<p style="padding:24px">Trình duyệt đang chặn lưu dữ liệu. Tắt chế độ ẩn danh rồi mở lại.</p>';});
+})();</script></body></html>
