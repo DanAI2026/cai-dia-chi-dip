@@ -23,18 +23,22 @@ button.chinh{background:var(--chinh);border-color:var(--chinh);color:#fff;width:
 .o{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;font-size:16px}.o input{width:20px;height:20px;accent-color:var(--chinh)}
 .hang{border-top:1px solid var(--vien);padding:12px 0}.hang:first-child{border-top:0}.hang button{min-height:40px;padding:6px 12px;font-size:14px;margin-top:6px}
 .nut{display:flex;gap:8px;flex-wrap:wrap}
+summary{cursor:pointer;min-height:24px;font-size:15px}
 </style></head><body>
 <main id="khoa" hidden>
 <div class="dau"><img src="icon-192.png" alt=""><div><h1>Địa chỉ DIP</h1><div class="mo">Công ty TNHH Công Nghệ UTC</div></div></div>
 <div class="the"><h2 id="tde">Phần mềm đang khóa</h2><p id="ly">Máy này chưa được duyệt. Phần mềm chỉ mở được khi anh Dân chấp nhận.</p><p class="mo" style="margin:0">Mã máy: <span class="ma" id="mm"></span></p></div>
 <div class="the" id="nhac" hidden><p id="nhacchu" style="margin:0"></p><button id="tiep" style="margin-top:12px" hidden>Dùng luôn trên Safari, không thêm vào màn hình</button></div>
 <div id="viec">
-<div class="the"><h2>1. Xin duyệt</h2><label for="ten">Tên của anh em, đơn vị</label><input type="text" id="ten" autocomplete="name" maxlength="60"><button class="chinh" id="xin">Gửi yêu cầu cho anh Dân</button><p class="bao" id="bx" role="status" hidden></p></div>
-<div class="the"><h2>2. Nhập mã duyệt</h2><label for="ma">Dán tin nhắn anh Dân gửi lại</label><textarea id="ma" autocomplete="off" spellcheck="false"></textarea><button class="chinh" id="mk">Mở khóa</button><p class="bao" id="bm" role="status" hidden></p></div>
+<div class="the" id="k1"><label for="ten">Tên của anh em, đơn vị</label><input type="text" id="ten" autocomplete="name" maxlength="60" placeholder="Ví dụ: Nguyễn Văn A, Đội 1"><button class="chinh" id="gui">Xin duyệt</button><p class="bao" id="bg" role="status" hidden></p></div>
+<div class="the" id="k2" role="status" hidden><h2>Đang chờ duyệt</h2><p>Đã gửi yêu cầu tới anh Dân. Được duyệt là máy tự mở.</p><p class="mo" style="margin:0">Có thể tắt màn hình, lát sau mở lại. Không cần gửi thêm.</p><p class="bao loi" id="bc" hidden>Đang mất mạng. Có mạng lại máy sẽ tự kiểm tiếp.</p></div>
+<details class="the" id="tay"><summary>Xin duyệt qua Zalo</summary>
+<h2 style="margin-top:14px">1. Gửi yêu cầu</h2><button class="chinh" id="xin">Gửi yêu cầu cho anh Dân</button><p class="bao" id="bx" role="status" hidden></p>
+<h2 style="margin-top:16px">2. Nhập mã duyệt</h2><label for="ma">Dán tin nhắn anh Dân gửi lại</label><textarea id="ma" autocomplete="off" spellcheck="false"></textarea><button class="chinh" id="mk">Mở khóa</button><p class="bao" id="bm" role="status" hidden></p></details>
 </div></main>
 <noscript><p>Phần mềm cần trình duyệt Chrome hoặc Safari.</p></noscript>
 <script>(function(){'use strict';
-const APP=3,BIN='noi-dung.bin';
+const APP=3,BIN='noi-dung.bin',MC="https://script.google.com/macros/s/AKfycbz9lo7MXUAsLX-VIN7h9OAS8lG314086RExOggyj2tKDAe_21Y_ufBXTMAd0-v1imjt/exec";
 if(!window.isSecureContext||!window.indexedDB||!crypto.subtle){document.body.textContent='Trình duyệt này không mở được phần mềm. Dùng Chrome hoặc Safari.';return;}
 // Phần dùng chung: mã máy, xin duyệt, nhận mã duyệt. Khóa riêng của máy không xuất ra ngoài được.
 const te=new TextEncoder(),td=new TextDecoder(),S=crypto.subtle;
@@ -102,6 +106,30 @@ async function moPhanMem(khoa){
   let cu='';Object.defineProperty(window,'__utcAnh',{configurable:true,value:async d=>{const u=URL.createObjectURL(new Blob([await doc(khoa,d)],{type:'image/webp'}));if(cu)URL.revokeObjectURL(cu);return cu=u;}});
   document.open();document.write(h);document.close();
 }
+// ---- xin duyệt qua máy chủ, anh Dân bấm nút trên Telegram
+const hoiMC=async o=>{let b=await lay('bi');if(!b){const moi=ma64(crypto.getRandomValues(new Uint8Array(32)));await kho('readwrite',s=>{const r=s.get('bi');r.onsuccess=()=>{if(!r.result)s.put(moi,'bi');};});b=await lay('bi');}
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);
+  try{const r=await fetch(MC,{method:'POST',body:JSON.stringify({...o,bi:b,id:APP}),signal:c.signal,cache:'no-store'});if(!r.ok)throw Error('mang');return await r.json();}finally{clearTimeout(t);}};
+const LOI={tuchoi:'Yêu cầu chưa được chấp nhận. Liên hệ anh Dân nếu cần dùng.',ban:'Đang có quá nhiều yêu cầu. Khoảng một giờ nữa xin lại.',tele:'Chưa báo được cho anh Dân. Xin lại sau ít phút, hoặc xin qua Zalo ở dưới.',tat:'Tạm ngưng nhận yêu cầu. Xin qua Zalo ở dưới.',khac:'Chưa gửi được. Kiểm tra mạng rồi bấm lại, hoặc xin qua Zalo ở dưới.'};
+let hen=0,lan=0,dangHoi=false;
+async function nhanTra(r){
+  if(r.tt==='duyet'){await ghi('app'+APP,await S.importKey('raw',Uint8Array.from(r.khoa.match(/../g),h=>parseInt(h,16)),'AES-GCM',false,['decrypt']));await ghi('cho'+APP,false);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});location.reload();return;}
+  if(r.tt==='cho'){await ghi('cho'+APP,true);$('k1').hidden=true;$('k2').hidden=false;$('bc').hidden=true;henHoi();return;}
+  await ghi('cho'+APP,false);$('k1').hidden=false;$('k2').hidden=true;$('tay').open=!!r.loi;if(r.tt!=='khong')bao('bg',LOI[r.tt||r.loi]||LOI.khac,'loi');
+}
+// 3 giây một lần lúc đầu, chờ lâu thì thưa dần
+function henHoi(){clearTimeout(hen);hen=setTimeout(hoiLai,lan<40?3000:lan<100?10000:30000);}
+async function hoiLai(){if(dangHoi)return;if(document.hidden)return;dangHoi=true;lan++;try{const r=await hoiMC({viec:'hoi'});if(r.loi)throw Error(r.loi);await nhanTra(r);}catch(e){$('bc').hidden=false;henHoi();}finally{dangHoi=false;}}
+async function batMayChu(m){
+  if(!MC){$('gui').hidden=true;$('tay').open=true;return;}
+  $('gui').onclick=async()=>{const ten=$('ten').value.trim();if(!ten){bao('bg','Anh em ghi tên trước để anh Dân biết ai xin.','loi');$('ten').focus();return;}
+    try{localStorage.setItem('utc-khoa-ten',ten);}catch(e){}
+    const n=$('gui');n.disabled=true;n.textContent='Đang gửi...';$('bg').hidden=true;
+    try{lan=0;await nhanTra(await hoiMC({viec:'xin',ten,ma:await maMay(m.chung)}));}catch(e){bao('bg',LOI.khac,'loi');$('tay').open=true;}
+    n.disabled=false;n.textContent='Xin duyệt';};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('k2').hidden){lan=0;hoiLai();}});window.addEventListener('online',()=>{if(!$('k2').hidden)hoiLai();});
+  if(await lay('cho'+APP)){$('k1').hidden=true;$('k2').hidden=false;hoiLai();}
+}
 async function manKhoa(m,ly){
   // máy đã cài bản cũ: lấy ngay bản khóa để xóa bản lưu chưa khóa
   if('serviceWorker'in navigator)navigator.serviceWorker.getRegistration('./').then(r=>r&&r.update()).catch(()=>{});
@@ -110,8 +138,9 @@ async function manKhoa(m,ly){
   try{$('ten').value=localStorage.getItem('utc-khoa-ten')||'';}catch(e){}
   if(TRONG_APP){$('viec').hidden=true;$('nhac').hidden=false;$('nhacchu').textContent='Đang mở trong Zalo hoặc Facebook. Bấm nút ba chấm ở góc trên, chọn "Mở bằng '+(IOS?'Safari':'trình duyệt')+'", rồi mới xin duyệt.';}
   else if(IOS&&!DA_CAI){$('viec').hidden=true;$('nhac').hidden=false;$('tiep').hidden=false;$('nhacchu').textContent='Trên iPhone: bấm nút Chia sẻ, chọn "Thêm vào MH chính". Sau đó mở phần mềm từ biểu tượng trên màn hình rồi mới xin duyệt.';$('tiep').onclick=()=>{$('nhac').hidden=true;$('viec').hidden=false;};}
+  await batMayChu(m);
   $('xin').onclick=async()=>{
-    const ten=$('ten').value.trim();if(!ten){bao('bx','Anh em ghi tên trước để anh Dân biết ai xin.','loi');$('ten').focus();return;}
+    const ten=$('ten').value.trim();if(!ten){$('k1').hidden=false;bao('bx','Anh em ghi tên trước để anh Dân biết ai xin.','loi');$('ten').focus();return;}
     try{localStorage.setItem('utc-khoa-ten',ten);}catch(e){}
     const t='Xin duyệt phần mềm: '+TEN[APP]+'\nTên: '+ten+'\nMã máy: '+$('mm').textContent+'\n'+await maXin(m.chung,APP),k=await chiaSe(t);
     if(k==='gui')bao('bx','Đã mở phần gửi. Chờ anh Dân gửi mã duyệt về.','tot');else if(k==='chep')bao('bx','Đã chép yêu cầu. Mở Zalo, dán và gửi cho anh Dân.','tot');else if(k==='loi'){$('ma').value=t;bao('bx','Máy không cho chép tự động. Chép đoạn chữ ở ô bên dưới rồi gửi cho anh Dân.','loi');}

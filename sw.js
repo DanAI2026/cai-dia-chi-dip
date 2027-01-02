@@ -1,5 +1,5 @@
 // Lưu sẵn phần mềm (bản đã khóa) trên máy để mở được khi không có mạng.
-const CACHE='dia-chi-dip-20270102133805',ANH=null;
+const CACHE='dia-chi-dip-20270102155459',ANH=null;
 const V=["./", "./index.html", "./noi-dung.bin", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"],THEM=["https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(async c=>{
   await c.addAll(V.map(u=>new Request(u,{cache:'reload'})));
